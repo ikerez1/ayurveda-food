@@ -406,9 +406,17 @@ function callAnthropic(apiKey, body) {
 
 function parseModelJson(result) {
   const data = JSON.parse(result.body);
-  const raw = (data.content || []).map(c => c.text || '').join('').trim();
+  const raw = (data.content || []).filter(c => c.type === 'text').map(c => c.text || '').join('').trim();
   const clean = raw.replace(/^```[a-z]*\n?/, '').replace(/\n?```$/, '').trim();
-  return JSON.parse(clean);
+  try { return JSON.parse(clean); }
+  catch (e) {
+    // v5.4.6 · newer models sometimes add a sentence around the JSON; take the
+    // outermost object. Log why when even that fails (truncation shows as max_tokens).
+    const a = clean.indexOf('{'), b = clean.lastIndexOf('}');
+    if (a !== -1 && b > a) { try { return JSON.parse(clean.slice(a, b + 1)); } catch (e2) {} }
+    console.warn('guide: parse failed, stop_reason=' + data.stop_reason + ', len=' + clean.length + ', head=' + clean.slice(0, 120));
+    throw e;
+  }
 }
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -562,7 +570,7 @@ exports.handler = async (event) => {
 
     const ask = (extraSystem) => callAnthropic(apiKey, JSON.stringify({
       model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',  // v5.4.6 · Sonnet 4.5 was retired on 2026-11-30
-      max_tokens: 900,
+      max_tokens: 1600,  // v5.4.6 · headroom: Sonnet 5.5 answers can run longer than 4.5
       system: extraSystem ? systemPrompt + '\n\n' + extraSystem : systemPrompt,
       messages: [{ role: 'user', content: question }],
     }));
