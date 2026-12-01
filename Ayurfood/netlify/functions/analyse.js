@@ -455,7 +455,7 @@ Return ONLY JSON, no preamble and no markdown fences: {"foodName":"string","emoj
     }
 
     const requestBody = JSON.stringify({
-      model: 'claude-sonnet-4-5',
+      model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',  // v5.4.6 · Sonnet 4.5 was retired on 2026-11-30
       max_tokens: lang === 'uk' ? 2400 : 1900,
       system: systemPrompt,
       messages: [{ role: 'user', content }]

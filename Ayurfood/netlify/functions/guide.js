@@ -561,7 +561,7 @@ exports.handler = async (event) => {
     }
 
     const ask = (extraSystem) => callAnthropic(apiKey, JSON.stringify({
-      model: 'claude-sonnet-4-5',
+      model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',  // v5.4.6 · Sonnet 4.5 was retired on 2026-11-30
       max_tokens: 900,
       system: extraSystem ? systemPrompt + '\n\n' + extraSystem : systemPrompt,
       messages: [{ role: 'user', content: question }],
